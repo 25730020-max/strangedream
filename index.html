@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이상한 꿈 이야기 — 최종 수정판 v5.3</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&family=Nanum+Myeongjo:wght@700&display=swap');
+
+        :root {
+            --bg-forest: #e2ede2;
+            --soft-yellow: #fffdeb;
+            --primary-green: #3b5e2f; 
+            --accent-yellow: #fef176;
+            --text-main: #222522;
+            --border-color: #bcccbc;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --env-green: #60a669;
+            --threat-purple: #8e44ad;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg-forest);
+            color: var(--text-main);
+            font-family: 'Noto Sans KR', sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.85), inset 0 0 15px rgba(0, 0, 0, 1);
+            pointer-events: none;
+            z-index: 9999;
+            border: 2px solid #000;
+        }
+
+        /* 표지 화면 */
+        #cover-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, var(--soft-yellow) 0%, var(--bg-forest) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9000;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .cover-student {
+            font-size: 1.2rem;
+            color: var(--primary-green);
+            font-weight: bold;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .cover-title {
+            font-family: 'Nanum Myeongjo', serif;
+            font-size: 3.5rem;
+            color: #1c3316;
+            margin-bottom: 15px;
+        }
+
+        .cover-subtitle {
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: #555;
+            margin-bottom: 50px;
+            letter-spacing: 4px;
+        }
+
+        .start-btn {
+            background: var(--primary-green);
+            color: white;
+            border: 2px solid #000;
+            padding: 20px 50px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+
+        /* 메인 게임 구조 */
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+
+        header {
+            background: var(--primary-green);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #000;
+        }
+
+        .title h1 { font-family: 'Nanum Myeongjo', serif; font-size: 1.3rem; }
+        .stat-container { display: flex; gap: 30px; }
+        .stat-box { text-align: center; }
+        .stat-label { font-size: 11px; font-weight: bold; display: block; }
+        .stat-value { font-size: 24px; font-weight: 700; }
+        #val-reality { color: #81ecec; }
+        #val-ideal { color: var(--accent-yellow); }
+
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 500px;
+            gap: 25px;
+            padding: 25px;
+            overflow: hidden;
+        }
+
+        .visual-area {
+            background: white;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #texture-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            mix-blend-mode: multiply;
+            opacity: 0.15;
+        }
+
+        .content-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .script-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .location-tag {
+            display: inline-block;
+            color: var(--primary-green);
+            font-weight: bold;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--accent-yellow);
+            align-self: flex-start;
+        }
+
+        .narration {
+            font-size: 1.05rem;
+            line-height: 1.8;
+            color: #333;
+            white-space: pre-line;
+            flex: 1;
+        }
+
+        .reaction {
+            font-size: 0.95rem;
+            color: #2c3e50;
+            font-style: italic;
+            margin-top: 10px;
+            padding: 12px;
+            border-left: 4px solid var(--accent-yellow);
+            background: rgba(255, 255, 255, 0.8);
+            display: none;
+        }
+
+        .choices-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .choice-btn {
+            background: white;
+            border: 2px solid var(--primary-green);
+            padding: 16px 22px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.98rem;
+            font-weight: 600;
+            text-align: left;
+            color: var(--primary-green);
+        }
+
+        .choice-btn:hover {
+            background: var(--primary-green);
+            color: white;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #2d3436;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 30px;
+            transition: 0.4s ease;
+            z-index: 10000;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* 테마 변경용 클래스 */
+        body.stage-bright { background: radial-gradient(circle at center, #fffaa2 0%, #e2ede2 100%) !important; }
+        
+        body.stage-dark { background: radial-gradient(circle at center, #1a252f 0%, #0b0c10 100%) !important; }
+        body.stage-dark header { background: #111 !important; }
+        body.stage-dark .visual-area { background-color: var(--env-green) !important; }
+        body.stage-dark .script-card { background: rgba(25, 30, 25, 0.95) !important; }
+        body.stage-dark .narration { color: #dfe6e9 !important; }
+        body.stage-dark .choice-btn { background: #2d3436 !important; color: #afeab3 !important; }
+
+        body.stage-dark.threat-mode .visual-area { background-color: var(--threat-purple) !important; }
+
+        body.stage-rooftop { background: radial-gradient(circle at center, #7f8c8d 0%, #34495e 100%) !important; }
+        body.stage-rooftop header { background: #2c3e50 !important; }
+        body.stage-rooftop .narration { color: #2c3e50 !important; }
+
+        body.stage-abyss { background: #000000 !important; }
+        body.stage-abyss .narration { color: #e74c3c !important; }
+
+        @media (max-width: 1050px) {
+            main { grid-template-columns: 1fr; }
+            .visual-area { height: 180px; }
+        }
+    </style>
+</head>
+<body class="stage-bright">
+
+<!-- 표지화면 -->
+<div id="cover-screen">
+    <div class="cover-student">25730020 | 이수아</div>
+    <div class="cover-title">이상한 꿈 이야기</div>
+    <div class="cover-subtitle">현실감 &nbsp; 이상향</div>
+    <button class="start-btn" onclick="startGame()">[외출하기] : 선택시 동화 시작</button>
+</div>
+
+<div id="game-container">
+    <header>
+        <div class="title">
+            <h1>이상한 꿈 이야기 <small style="font-size: 0.7rem; opacity: 0.7;">지피나이의 여정</small></h1>
+        </div>
+        <div class="stat-container">
+            <div class="stat-box">
+                <span class="stat-label">현실감</span>
+                <span id="val-reality" class="stat-value">50</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">이상향</span>
+                <span id="val-ideal" class="stat-value">50</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="visual-area" id="visual-bg">
+            <div id="texture-overlay"></div>
+        </section>
+
+        <section class="content-area">
+            <div class="script-card">
+                <div class="location-tag" id="loc-name">도입: 마천루 최상층</div>
+                <div class="narration" id="narration-text">준비 중...</div>
+                <div class="reaction" id="reaction-text"></div>
+            </div>
+            <div class="choices-container" id="choices"></div>
+        </section>
+    </main>
+</div>
+
+<div id="toast">알림</div>
+
+<script>
+    let 현실감 = 50;
+    let 이상향 = 50;
+    let idealContinuousCount = 0;
+
+    // 모든 스트링 내부의 자바스크립트 충돌 유발 요소를 전부 일반 기호로 교체하여 완전 무결하게 빌드
+    const scenes = {
+        S01: {
+            title: "1. [도입] 화려한 지피나이의 마법사",
+            env: "bright",
+            narration: "창 밖을 보니 오늘은 날씨가 좋다. 하늘 고래들도 활기차게 유영한다.\n\n하지만 손목시계는 여느 때처럼 6시에 멈춰 있다. 지미나피티 마법대학에 다닐 적에 마법 우수상으로 받은 고급 마법어시스트 도구인데 시계 용도는 아닌 건지 바늘이 움직이지 않는다.\n\n얼마 전 세계적으로 실력을 인정받는 한 대마법사에게서 만나보고 싶다는 메일이 왔었다. 오늘은 만나기로 한 날 당일이다. 늦지 않게 얼른 나가야겠다.",
+            choices: [
+                { text: "건물 1층 카페로 이동한다", next: "S02" }
+            ]
+        },
+        S02: {
+            title: "2. [전개] 달콤한 도피와 조력자의 경고",
+            env: "bright",
+            narration: "약속 장소 건물의 1층 카페에 들어섰다.\n\n카페 직원이 인형들과 들어오는 이준을 보더니 처음 보는 사이인데도 아는 척을 한다.\n\n[나나]: 이준 마법사님! 멋진 인형 에스코트를 받고 오셨네요. 티비에서 정말 희귀한 마법을 마법사라고 자주 나오셔서 많이 봤어요. 여기 마법사님이 제일 좋아하시는 펄 마력 음료예요! 그냥 드릴게요. 마법사님의 마법 능력이 부러워요! 그 능력만 있으면 출장을 가야 할 때나 귀찮은 서류 작업 같은 것도 손 하나 까딱 안 하고 몽땅 해결할 수 있겠죠. 솔직히 말해서 괴롭고 힘든 일은 인형들한테 다 시키는 게 훨씬 고상하고 편하잖아요? 저도 그 능력을 갖고 싶어요!\n\n그때, 공기를 가르고 나타난 거구의 사내가 직원을 가로막으며 당신의 눈을 꿰뚫어 보더니 직원을 본다.\n\n[거구의 사내]: 나나, 모든 일을 인형에게만 맡겨버린다면, 정작 그 일들을 통해 얻어야 할 성취와 책임은 어디로 가겠니? 인형술사라면 그런 걸 스스로 조절할 줄 알아야 하는 거야!",
+            choices: [
+                {
+                    text: "A. [이상향+] 직원에게 동의 '편리한 마법으로 뭐든 할 수 있는데 굳이 힘든 일을 할 필요가 없죠~ 인형들을 다루는 사람은 접니다. 인형들을 조종해서 모든 일들을 잘 해결해오고 있고 그럴 때마다 성취를 하고 책임감도 느낍니다.'",
+                    delta: { 이상향: 20 },
+                    trackIdeal: true,
+                    reaction: "(나나가 사내와 이준을 보고 실실 웃고 사내는 한숨을 쉼)",
+                    next: "S03_2F"
+                },
+                {
+                    text: "B. [현실감+] 거구의 사내에게 동의 '당신의 말도 일리가 있군요. 마법을 쓰지 않고도 할 수 있는 게 많다면 저는 지금보다 훨씬 만능이 될 거예요! 앞으로 마법은 줄이도록 하겠습니다. 조언 감사합니다.'",
+                    delta: { 현실감: 20 },
+                    trackIdeal: false,
+                    reaction: "*(대마법사의 조언이 영혼을 깨우며 가슴 깊은 곳에서 알 수 없는 희망찬 마력이 솟구친다. 나나는 기분 나쁜 표정으로 퇴장)*",
+                    next: "S03_2F"
+                }
+            ]
+        },
+        S03_2F: {
+            title: "3. [위기] 무의식의 심부 2층",
+            env: "dark",
+            narration: "이준은 둘과 대화한 후 약속 장소인 건물 옥상으로 가기 위해 엘레베이터를 탔다. 그런데 밖에서 봤을 때 건물이 4층은 돼 보였는데 엘레베이터 버튼은 2층까지밖에 없다.\n\n2층은 왠지 으스스한 분위기이고 뒤를 보니 엘레베이터가 사라져 있다. 사람이 아무도 없는 것 같다.",
+            choices: [
+                {
+                    text: "A. [이상향+] 소환수 인형들을 보내 주변 벽을 탐색하게 한다.",
+                    delta: { 이상향: 10 },
+                    trackIdeal: true,
+                    reaction: "숨겨져 있던 비밀 엘레베이터가 나타납니다. 하지만 이번에도 역시 3층 버튼밖에 없습니다.",
+                    next: "S03_3F"
+                },
+                {
+                    text: "B. [현실감+] 공포감을 이겨내고 스스로 어둠 속을 헤쳐나간다.",
+                    delta: { 현실감: 10 },
+                    trackIdeal: false,
+                    reaction: "벽면에 감춰진 엘레베이터 문이 열립니다. 버튼에는 오직 3층만 적혀 있습니다.",
+                    next: "S03_3F"
+                }
+            ]
+        },
+        S03_3F: {
+            title: "3. [위기] 무의식의 심부 3층",
+            env: "dark",
+            narration: "3층에 도달하자 주변이 몽환적인 연둣빛 건물 내벽으로 바뀌지만 어둡고 무겁습니다.\n\n그 순간 복도 끝에서 카페 직원 나나가 무서운 보라색 계열의 독기를 뿜어내며 정체를 드러냅니다. 가짜 환상으로 이준을 영원히 묶어두려 다가옵니다!",
+            choices: [
+                {
+                    text: "A. [이상향+] 편안한 마법의 기억을 증폭시켜 눈을 감고 우회한다.",
+                    delta: { 이상향: 10 },
+                    trackIdeal: true,
+                    reaction: "나나의 독기가 주변을 휩쓸며 다음 엘레베이터가 나타납니다. 역시 4층 버튼만 열려 있습니다.",
+                    next: "S03_4F"
+                },
+                {
+                    text: "B. [현실감+] 사내의 충고를 되새겨 정면으로 마법의 가짜 허상을 깨부수며 나아간다.",
+                    delta: { 현실감: 10 },
+                    trackIdeal: false,
+                    reaction: "보라색 안개가 무너지며 통로가 확보됩니다. 거친 숨을 몰아쉬며 4층 엘레베이터 버튼을 누릅니다.",
+                    next: "S03_4F"
+                }
+            ]
+        },
+        S03_4F: {
+            title: "3. [위기] 무의식의 심부 4층",
+            env: "dark",
+            narration: "4층은 현실 세계에서 이준이 버려두고 도망쳤던 업무 중압감, 책임감, 피로가 뒤섞인 차가운 철문 지대입니다.\n\n문 너머로 드디어 옥상으로 가는 계단과 문이 보이기 시작합니다. 현실 도피의 파편 괴물들이 소리칩니다.",
+            choices: [
+                {
+                    text: "A. [이상향+] 인형들에게 명령해 무거운 현실의 기억 파편을 전부 가루로 날려 보낸다.",
+                    delta: { 이상향: 10 },
+                    trackIdeal: true,
+                    reaction: "괴물들이 사라지며 계단실 문이 열립니다. 이준은 옥상으로 올라갑니다.",
+                    next: "S06"
+                },
+                {
+                    text: "B. [현실감+] 괴물들의 슬픈 책임을 온몸으로 인수하고 내 스스로 걸어 잠금을 푼다.",
+                    delta: { 현실감: 10 },
+                    trackIdeal: false,
+                    reaction: "고통스럽지만 영혼이 단단해지는 감각이 찾아옵니다. 철문이 열리며 옥상 계단으로 나아갑니다.",
+                    next: "S06"
+                }
+            ]
+        },
+        S06: {
+            title: "6. [절정] 옥상의 대면: 두 명의 이준",
+            env: "rooftop",
+            narration: "마침내 도달한 건물의 옥상. 누군가 앉아 있다. 그자는 화려한 로브를 입은 당신과 달리, 구겨진 양복을 입고 어깨가 축 늘어진, 지극히 평범한 인간 이준이다.\n\n'저게 정말 나라고? 저렇게 초라하고 한심한 모습이?' 당신의 마음이 격하게 흔들린다. 그때, 하늘에서 거대한 빛이 내려오며 대마법사의 목소리가 울려 퍼진다.\n\n'이준, 저 지치고 아픈 이야말로 당신의 진짜 본질입니다. 저 아이를 외면하고 화려한 환상 속에서 마법사로 늙어갈 것입니까, 아니면 저 아이의 손을 잡고 현실이라는 거친 바다로 돌아가겠습니까?'",
+            choices: [
+                {
+                    text: "A. [이상향 선택] '싫어! 난 저런 초라한 삶으로 돌아가지 않겠어! 난 지피나이의 위대한 마법사란 말이야!'",
+                    trackIdeal: true,
+                    next: "CHECK_END"
+                },
+                {
+                    text: "B. [현실감 선택] (초라한 수트 차림의 인간 이준에게 다가가 그의 마르고 거친 손을 맞잡는다.)",
+                    trackIdeal: false,
+                    next: "END_REAL"
+                }
+            ]
+        },
+        CHECK_END: {
+            onLoad: () => {
+                if (idealContinuousCount >= 5) {
+                    goToScene("END_ABYSS");
+                } else {
+                    goToScene("END_IDEAL");
+                }
+            }
+        },
+        END_REAL: {
+            title: "7. [결말] 현실감 루트: 진정한 귀환",
+            env: "bright",
+            narration: "눈을 뜨자 덜컹거리는 지하철 안이다. 손목시계가 6시 정각을 알리며 정상적으로 초침을 굴리기 시작한다.\n\n지피나이의 기억은 흐릿한 데자뷔처럼 스쳐 가지만, 가슴속에는 어떤 중압감도 이겨낼 수 있는 단단함과 책임감이 깃들어 있다. 당신은 주머니 속 구겨진 서류와 낡은 볼펜을 꺼내 쥐며 힘차게 지하철 문을 나선다. 진짜 현실을 살아가기 위하여.",
+            choices: [{ text: "처음 타이틀로 돌아가기", next: "RESET_OP" }]
+        },
+        END_IDEAL: {
+            title: "7. [결말] 이상향 루트: 타의적 각성",
+            env: "rooftop",
+            narration: "대마법사가 안타까운 듯 한숨을 내쉰다. '제미티피의 존재를 안 채로 돌려보낼 순 없으니 꿈에서 있었던 일들의 기억을 소거하겠습니다.' 대마법사의 주문과 함께 모든 빛이 암전된다.\n\n...정신을 차려보니 자신의 방 침대 위다. 입안이 텁텁하고 머리가 무겁다. 무언가 아주 화려한 마법의 성을 다녀온 기분이지만 아무것도 기억나지 않는다. 다시 무기력한 6시 알람을 끄며 한숨을 내쉰다. 일상으로 강제 각성당한 것이다.",
+            choices: [{ text: "처음 타이틀로 돌아가기", next: "RESET_OP" }]
+        },
+        END_ABYSS: {
+            title: "7. [결말] 꿈 루트: 영원한 환상 감옥",
+            env: "abyss",
+            narration: "이준의 선택들로 인해 나쁜 마법사의 마법의 마지막 잠금이 풀려서 이준의 영혼은 꿈 속에 영원히 갇히게 된다.\n\n이준이 단 한번도 현실감을 고르지 않고 완벽한 도피를 선택했기에, 영혼은 환상 속에 영구 격리되었습니다. 이준의 꿈에 더 이상 간섭할 수 없게 된 대마법사와 나나는 이 마법 세계의 규칙 구조와 함께 소멸하여 완전히 사라집니다. 당신은 거짓 영광 속에 박제되었습니다.",
+            choices: [{ text: "다시 시도하기", next: "RESET_OP" }]
+        }
+    };
+
+    // 가장 확실하게 작동하도록 무결성 보장 전면 수정
+    function startGame() {
+        console.log("startGame() 호출됨");
+        const cover = document.getElementById('cover-screen');
+        if (cover) {
+            cover.style.display = 'none'; // 투명도고 뭐고 즉시 물리적으로 삭제하여 무조건 다음 화면 강제 노출
+        }
+        goToScene('S01');
+    }
+
+    function goToScene(id) {
+        console.log("goToScene 호출:", id);
+        const s = scenes[id];
+        if (!s) return;
+
+        if (s.onLoad) {
+            return s.onLoad();
+        }
+
+        const body = document.body;
+        const overlay = document.getElementById('texture-overlay');
+        body.className = "";
+
+        if (s.env === "bright") {
+            body.classList.add("stage-bright");
+            if(overlay) overlay.style.backgroundImage = "radial-gradient(rgba(0,0,0,0.04) 1px, transparent 1px)";
+        } else if (s.env === "dark") {
+            body.classList.add("stage-dark");
+            if(id === "S03_3F") body.classList.add("threat-mode");
+        } else if (s.env === "rooftop") {
+            body.classList.add("stage-rooftop");
+        } else if (s.env === "abyss") {
+            body.classList.add("stage-abyss");
+        }
+
+        // DOM 변경 안전장치
+        const locEl = document.getElementById('loc-name');
+        const narrEl = document.getElementById('narration-text');
+        if(locEl) locEl.innerText = s.title;
+        if(narrEl) narrEl.innerText = s.narration;
+        
+        const rx = document.getElementById('reaction-text');
+        if(rx) {
+            rx.style.display = "none";
+            rx.innerText = "";
+        }
+
+        const container = document.getElementById('choices');
+        if(!container) return;
+        container.innerHTML = "";
+
+        s.choices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = "choice-btn";
+            btn.innerText = c.text;
+            
+            btn.onclick = () => {
+                if (c.next === "RESET_OP") {
+                    현실감 = 50;
+                    이상향 = 50;
+                    idealContinuousCount = 0;
+                    updateUI();
+                    const cover = document.getElementById('cover-screen');
+                    if(cover) cover.style.display = 'flex';
+                    return;
+                }
+
+                if (c.trackIdeal !== undefined) {
+                    if (c.trackIdeal === true) {
+                        idealContinuousCount++;
+                    } else {
+                        idealContinuousCount = 0;
+                    }
+                }
+
+                if (c.delta) {
+                    if (c.delta.현실감) 현실감 += c.delta.현실감;
+                    if (c.delta.이상향) 이상향 += c.delta.이상향;
+                    updateUI();
+                }
+
+                if (c.reaction && rx) {
+                    rx.innerText = c.reaction;
+                    rx.style.display = "block";
+                    setTimeout(() => { goToScene(c.next); }, 2000);
+                } else {
+                    goToScene(c.next);
+                }
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function updateUI() {
+        const rEl = document.getElementById('val-reality');
+        const iEl = document.getElementById('val-ideal');
+        if(rEl) rEl.innerText = 현실감;
+        if(iEl) iEl.innerText = 이상향;
+    }
+
+    window.onload = function() {
+        updateUI();
+    };
+</script>
+</body>
+</html>
